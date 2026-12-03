@@ -16,7 +16,9 @@ Removing encryption is not the same as rendering a PDF. The app runs QPDF's real
 - Restriction-only PDFs can be decrypted without entering a password
 - Detects unencrypted and malformed files instead of creating misleading output
 - Verifies the output and reports its actual page count before offering a download
-- Fresh worker per operation; the original file is never modified
+- Fresh, cancellable worker per operation; the original file is never modified
+- Content-based PDF validation, including extensionless files and generic MIME metadata
+- Visible keyboard focus and focus restoration throughout asynchronous states
 
 This is a **password remover, not a password cracker**. Use it only on files you own or are authorized to modify. Server-managed DRM and non-standard security handlers are not supported.
 
@@ -48,7 +50,7 @@ npm run build
 npm run test:e2e
 ```
 
-The tests cover wrong-password retry, user/owner passwords, restriction-only files, unencrypted files, download naming, browser errors, subpath assets, and absence of external network requests.
+The tests cover wrong-password retry, user/owner passwords, restriction-only files, unencrypted and extensionless files, download naming, stalled-worker cancellation, keyboard order, focus restoration, browser errors, subpath assets, memory-error classification, upstream crafted-PDF security fixtures, and absence of external network requests.
 
 ## Project structure
 

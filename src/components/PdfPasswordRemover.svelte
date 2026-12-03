@@ -45,7 +45,9 @@
   let hasWarnings = $state(false);
   let fileInput = $state<HTMLInputElement>();
   let passwordInput = $state<HTMLInputElement>();
+  let primaryAction = $state<HTMLButtonElement | HTMLAnchorElement>();
   let activeWorker: Worker | null = null;
+  let activeReject: ((error: Error) => void) | null = null;
   let operationId = 0;
 
   const isBusy = $derived(phase === 'inspecting' || phase === 'processing');
@@ -64,8 +66,8 @@
   });
 
   onDestroy(() => {
-    operationId += 1;
-    activeWorker?.terminate();
+    stopWorker();
+    phase = 'idle';
     releaseDownload();
   });
 
@@ -74,10 +76,22 @@
     downloadUrl = '';
   }
 
-  function reset() {
+  function stopWorker() {
     operationId += 1;
+    const reject = activeReject;
     activeWorker?.terminate();
     activeWorker = null;
+    activeReject = null;
+    reject?.(new Error('PDF operation cancelled'));
+  }
+
+  async function focusPrimaryAction() {
+    await tick();
+    primaryAction?.focus();
+  }
+
+  function reset(restoreFocus = true) {
+    stopWorker();
     releaseDownload();
     file = null;
     password = '';
@@ -91,6 +105,7 @@
     hasWarnings = false;
     phase = 'idle';
     if (fileInput) fileInput.value = '';
+    if (restoreFocus) void focusPrimaryAction();
   }
 
   function chooseFile() {
@@ -121,45 +136,47 @@
   }
 
   async function selectFile(selected: File) {
-    reset();
+    reset(false);
 
     if (selected.size === 0) {
       errorMessage = 'This file is empty. Choose a valid PDF.';
       phase = 'error';
+      await focusPrimaryAction();
       return;
     }
 
-    if (selected.type !== 'application/pdf' && !selected.name.toLowerCase().endsWith('.pdf')) {
-      errorMessage = 'That doesn’t look like a PDF. Choose a file ending in .pdf.';
-      phase = 'error';
-      return;
-    }
-
+    // File names and browser MIME hints are not proof of PDF validity.
+    // QPDF validates the actual bytes, including extensionless documents.
     file = selected;
     phase = 'inspecting';
+    await focusPrimaryAction();
 
     try {
       const response = await runWorker({ action: 'inspect', file: selected });
       if (response.kind === 'error') {
         errorMessage = errorCopy[response.error];
         phase = 'error';
+        await focusPrimaryAction();
         return;
       }
       if (response.kind !== 'inspection') return;
 
       if (!response.inspection.encrypted) {
         phase = 'unencrypted';
+        await focusPrimaryAction();
       } else if (response.inspection.needsPassword) {
         phase = 'password';
         await tick();
         passwordInput?.focus();
       } else {
         phase = 'ready';
+        await focusPrimaryAction();
       }
     } catch {
       if (phase === 'inspecting') {
         errorMessage = errorCopy.PROCESSING_FAILED;
         phase = 'error';
+        await focusPrimaryAction();
       }
     }
   }
@@ -173,6 +190,7 @@
     phase = 'processing';
     errorMessage = '';
     password = '';
+    await focusPrimaryAction();
 
     try {
       const response = await runWorker({
@@ -187,6 +205,8 @@
         if (phase === 'password') {
           await tick();
           passwordInput?.focus();
+        } else {
+          await focusPrimaryAction();
         }
         return;
       }
@@ -200,17 +220,19 @@
       pageCount = response.pageCount;
       hasWarnings = response.hasWarnings;
       phase = 'success';
+      await focusPrimaryAction();
     } catch {
       if (phase === 'processing') {
         errorMessage = errorCopy.PROCESSING_FAILED;
         phase = 'error';
+        await focusPrimaryAction();
       }
     }
   }
 
   function runWorker(request: WorkerRequest): Promise<WorkerResponse> {
-    const id = ++operationId;
-    activeWorker?.terminate();
+    stopWorker();
+    const id = operationId;
 
     const worker = new Worker(new URL('../workers/pdf.worker.ts', import.meta.url), {
       type: 'module',
@@ -218,6 +240,7 @@
     activeWorker = worker;
 
     return new Promise<WorkerResponse>((resolve, reject) => {
+      activeReject = reject;
       worker.onmessage = ({ data }: MessageEvent<WorkerResponse>) => {
         if (id === operationId) resolve(data);
       };
@@ -227,7 +250,10 @@
       worker.postMessage(request);
     }).finally(() => {
       worker.terminate();
-      if (id === operationId) activeWorker = null;
+      if (id === operationId) {
+        activeWorker = null;
+        activeReject = null;
+      }
     });
   }
 
@@ -262,6 +288,7 @@
           class="visually-hidden"
           id="pdf-upload"
           type="file"
+          tabindex="-1"
           aria-label="Choose a PDF file"
           accept="application/pdf,.pdf"
           onchange={onFileChange}
@@ -269,7 +296,7 @@
         <div class="upload-icon"><FileUp size={28} strokeWidth={1.8} /></div>
         <h3>Drop your protected PDF here</h3>
         <p>or select one from your device</p>
-        <button class="button button-primary choose-button" type="button" onclick={chooseFile}>
+        <button bind:this={primaryAction} class="button button-primary choose-button" type="button" onclick={chooseFile}>
           Choose PDF <ArrowRight size={17} />
         </button>
         <span class="drop-note">One PDF at a time · No size limit beyond your device</span>
@@ -293,7 +320,7 @@
           <span>{formatFileSize(file.size)} · PDF</span>
         </div>
         {#if !isBusy}
-          <button class="icon-button" type="button" aria-label="Choose a different PDF" onclick={reset}>
+          <button class="icon-button" type="button" aria-label="Choose a different PDF" onclick={() => reset()}>
             <X size={19} />
           </button>
         {/if}
@@ -309,6 +336,9 @@
               : 'Decrypting and verifying your new PDF. Large files may take a moment.'}
           </p>
           <div class="progress-track"><span></span></div>
+          <button bind:this={primaryAction} class="button button-secondary" type="button" onclick={() => reset()}>
+            <X size={17} /> Cancel
+          </button>
         </div>
       {:else if phase === 'password'}
         <form class="password-form" onsubmit={unlockPdf}>
@@ -361,7 +391,7 @@
             <Unlock size={19} />
             <div><strong>No open password needed</strong><span>This PDF has usage restrictions that can be removed directly.</span></div>
           </div>
-          <button class="button button-primary action-button" type="button" onclick={() => unlockPdf()}>
+          <button bind:this={primaryAction} class="button button-primary action-button" type="button" onclick={() => unlockPdf()}>
             <Unlock size={18} /> Remove restrictions <ArrowRight size={17} />
           </button>
         </div>
@@ -370,7 +400,7 @@
           <div class="state-icon"><FileCheck2 size={30} /></div>
           <h3>This PDF is already password-free</h3>
           <p>There’s no encryption to remove, so you don’t need a new copy.</p>
-          <button class="button button-secondary" type="button" onclick={reset}>
+          <button bind:this={primaryAction} class="button button-secondary" type="button" onclick={() => reset()}>
             <RotateCcw size={17} /> Choose another PDF
           </button>
         </div>
@@ -379,7 +409,7 @@
           <div class="state-icon error-icon"><CircleAlert size={30} /></div>
           <h3>We couldn’t unlock this PDF</h3>
           <p role="alert">{errorMessage}</p>
-          <button class="button button-secondary" type="button" onclick={reset}>
+          <button bind:this={primaryAction} class="button button-secondary" type="button" onclick={() => reset()}>
             <RotateCcw size={17} /> Try another PDF
           </button>
         </div>
@@ -399,10 +429,10 @@
             <div class="inline-alert warning-alert"><CircleAlert size={18} /><span>Minor source-file issues were repaired. Check the downloaded PDF before sharing it.</span></div>
           {/if}
 
-          <a class="button button-primary action-button" href={downloadUrl} download={outputName}>
+          <a bind:this={primaryAction} class="button button-primary action-button" href={downloadUrl} download={outputName}>
             <Download size={18} /> Download unlocked PDF
           </a>
-          <button class="text-button" type="button" onclick={reset}>
+          <button class="text-button" type="button" onclick={() => reset()}>
             <RotateCcw size={15} /> Unlock another PDF
           </button>
         </div>

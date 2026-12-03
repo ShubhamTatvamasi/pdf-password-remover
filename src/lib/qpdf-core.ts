@@ -106,7 +106,7 @@ export function classifyQpdfError(error: unknown): PdfErrorCode {
   if (/unsupported.*(encryption|security)|unsupported encryption filter|unknown security handler/.test(normalized)) {
     return 'UNSUPPORTED_ENCRYPTION';
   }
-  if (/out of memory|memory access out of bounds|allocation failed|abort\(/.test(normalized)) {
+  if (/out of memory|memory access out of bounds|out of bounds memory access|cannot enlarge memory|array buffer allocation failed|allocation failed|bad_alloc|abort\(/.test(normalized)) {
     return 'OUT_OF_MEMORY';
   }
   if (/wasm|fetch|instantiate|compile|network/.test(normalized)) {

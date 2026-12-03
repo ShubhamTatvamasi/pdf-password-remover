@@ -38,6 +38,13 @@ test('passes automated WCAG AA checks in idle, password, and success states', as
   expect(successResults.violations).toEqual([]);
 });
 
+test('keeps the hidden file input out of keyboard tab order', async ({ page }) => {
+  await page.goto('/pdf-password-remover/');
+  await page.getByRole('link', { name: 'Source', exact: true }).focus();
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('button', { name: 'Choose PDF', exact: true })).toBeFocused();
+});
+
 test('fits a narrow mobile viewport without horizontal overflow', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 800 });
   await page.goto('/pdf-password-remover/');

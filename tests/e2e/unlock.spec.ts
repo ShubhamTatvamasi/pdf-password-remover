@@ -38,6 +38,7 @@ test('unlocks a real AES-256 PDF in the production worker and retries a wrong pa
   await page.getByLabel('Current PDF password').fill('correct horse');
   await page.getByRole('button', { name: 'Remove password', exact: true }).click();
   await expect(page.getByText('Your unlocked PDF is ready')).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByRole('link', { name: 'Download unlocked PDF' })).toBeFocused();
   await expect(page.getByText('1 page', { exact: false })).toBeVisible();
 
   const downloadPromise = page.waitForEvent('download');
@@ -61,7 +62,7 @@ test('shows validation feedback for empty, non-PDF, and multi-file input', async
   await page.locator('#pdf-upload').setInputFiles({
     name: 'notes.txt', mimeType: 'text/plain', buffer: Buffer.from('not a PDF'),
   });
-  await expect(page.getByRole('alert')).toHaveText('That doesn’t look like a PDF. Choose a file ending in .pdf.');
+  await expect(page.getByRole('alert')).toHaveText('This file couldn’t be read as a valid PDF. It may be damaged or use an unsupported format.', { timeout: 60_000 });
 
   await page.goto('/pdf-password-remover/');
   await page.locator('.dropzone').evaluate((dropzone) => {
@@ -78,16 +79,45 @@ test('shows validation feedback for empty, non-PDF, and multi-file input', async
 test('handles restriction-only and already unencrypted PDFs', async ({ page }) => {
   await page.goto('/pdf-password-remover/');
   const restricted = await encryptedPdf('', 'owner-only');
+  await page.locator('#pdf-upload').focus();
   await page.locator('#pdf-upload').setInputFiles({
     name: 'restricted.pdf', mimeType: 'application/pdf', buffer: restricted,
   });
   await expect(page.getByText('No open password needed')).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByRole('button', { name: 'Remove restrictions' })).toBeFocused();
   await page.getByRole('button', { name: 'Remove restrictions' }).click();
   await expect(page.getByText('Your unlocked PDF is ready')).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByRole('link', { name: 'Download unlocked PDF' })).toBeFocused();
 
   await page.getByRole('button', { name: 'Unlock another PDF' }).click();
+  await expect(page.getByRole('button', { name: 'Choose PDF', exact: true })).toBeFocused();
+  await page.locator('#pdf-upload').focus();
   await page.locator('#pdf-upload').setInputFiles({
     name: 'plain.pdf', mimeType: 'application/pdf', buffer: Buffer.from(createSamplePdf()),
   });
   await expect(page.getByText('This PDF is already password-free')).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByRole('button', { name: 'Choose another PDF' })).toBeFocused();
+});
+
+test('accepts a valid extensionless PDF with generic MIME metadata', async ({ page }) => {
+  await page.goto('/pdf-password-remover/');
+  await page.locator('#pdf-upload').setInputFiles({
+    name: 'statement', mimeType: 'application/octet-stream', buffer: Buffer.from(createSamplePdf()),
+  });
+  await expect(page.getByText('This PDF is already password-free')).toBeVisible({ timeout: 60_000 });
+});
+
+test('cancels a stalled engine download and restores a usable file picker', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.route('**/*.wasm', () => new Promise(() => {}));
+  await page.goto('/pdf-password-remover/');
+  await page.locator('#pdf-upload').setInputFiles({
+    name: 'plain.pdf', mimeType: 'application/pdf', buffer: Buffer.from(createSamplePdf()),
+  });
+  await expect(page.getByText('Checking your PDF…')).toBeVisible();
+  await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Choose PDF', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Choose PDF', exact: true })).toBeFocused();
+  expect(errors).toEqual([]);
 });
