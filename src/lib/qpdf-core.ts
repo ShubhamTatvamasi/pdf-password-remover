@@ -38,10 +38,13 @@ export function inspectPdf(run: QpdfRunner, inputPath: string): PdfInspection {
   }
 
   if (encryption.code === 2) {
-    // Exit 2 can also mean a malformed file. A successful structural check
-    // distinguishes a genuinely unencrypted PDF from an unreadable one.
-    const check = run(['--check', inputPath]);
-    if (succeeded(check.code)) return { encrypted: false, needsPassword: false };
+    // Exit 2 can also mean a malformed file. Reading the page tree confirms
+    // readability without invoking optional stream decoders or linearization
+    // hint-table checks.
+    const pages = run(['--show-npages', inputPath]);
+    if (succeeded(pages.code) && /^\d+$/.test(pages.stdout.trim())) {
+      return { encrypted: false, needsPassword: false };
+    }
   }
 
   throw new QpdfOperationError('Could not read PDF', encryption.stderr);
@@ -65,23 +68,31 @@ export function decryptPdf(
     throw new QpdfOperationError('Could not access encrypted PDF', access.stderr);
   }
 
-  const decryption = run([...passwordArgs, '--decrypt', inputPath, outputPath]);
+  // Encryption removal does not require decompression. Preserving streams
+  // avoids optional decoder attack surface, reduces CPU/memory use, and keeps
+  // the original compressed content unchanged.
+  const decryption = run([...passwordArgs, '--decrypt', '--decode-level=none', inputPath, outputPath]);
   if (!succeeded(decryption.code)) {
     throw new QpdfOperationError('Could not decrypt PDF', decryption.stderr);
   }
 
-  // Do not hand back a partial or malformed download.
-  const verification = run(['--check', outputPath]);
-  if (!succeeded(verification.code)) {
-    throw new QpdfOperationError('Decrypted PDF failed verification', verification.stderr);
+  // Avoid --check here: its optional linearization checks are unrelated to
+  // decryption and can parse attacker-controlled hint tables. Verify the two
+  // properties we actually need: no encryption and a readable page tree.
+  const encryption = run(['--is-encrypted', outputPath]);
+  if (encryption.code !== 2) {
+    throw new QpdfOperationError('Decrypted PDF is still encrypted', encryption.stderr);
   }
 
   const pages = run(['--show-npages', outputPath]);
   const parsedCount = Number.parseInt(pages.stdout.trim(), 10);
+  if (!succeeded(pages.code) || !Number.isFinite(parsedCount)) {
+    throw new QpdfOperationError('Decrypted PDF failed verification', pages.stderr);
+  }
 
   return {
-    pageCount: succeeded(pages.code) && Number.isFinite(parsedCount) ? parsedCount : null,
-    hasWarnings: decryption.code === 3 || verification.code === 3,
+    pageCount: parsedCount,
+    hasWarnings: decryption.code === 3 || pages.code === 3,
   };
 }
 

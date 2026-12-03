@@ -36,7 +36,16 @@ Primary documentation establishes these details:
 - DRM and non-standard security handlers are outside the standard password workflow.
 - Signed documents need special caution because rewrites can invalidate signatures.
 
-The adapter checks unencrypted files with `--check` because `--is-encrypted` exit 2 alone cannot communicate every malformed-file detail. Decryption verifies access first, then validates the output before exposing a download.
+The adapter reads the page tree with `--show-npages` when `--is-encrypted` exit 2 needs to distinguish an unencrypted PDF from an unreadable one. Decryption verifies access first, then confirms the output is unencrypted and its page tree is readable before exposing a download.
+
+### Security review: QPDF 12.4.2 mitigation
+
+QPDF's upcoming 12.4.3 release notes disclose two crafted-input issues affecting the current engine:
+
+- GHSA-xx67-gh88-599v: a PNG predictor row-size overflow during optional stream decoding, fixed upstream in [42e2c965](https://github.com/qpdf/qpdf/commit/42e2c965d7d66220ae9d81c79acff5475f57baf3).
+- GHSA-248r-xqc3-9538: memory exhaustion while checking or showing attacker-controlled linearization hint tables, fixed upstream in [1894bd5a](https://github.com/qpdf/qpdf/commit/1894bd5a3e12aafe1624d92b5eff9ad1ca6024ee).
+
+This app does not need either optional operation. It uses `--decode-level=none` for every decryption, never invokes `--check`, `--check-linearization`, or `--show-linearization`, and validates output using `--is-encrypted` plus `--show-npages`. This removes the vulnerable command paths while also reducing CPU usage and preserving compressed streams. The upstream malicious regression fixtures are included in `tests/fixtures/security/` and exercised in the test suite. Upgrade to a patched WASM build when QPDF 12.4.3 is released, while retaining these narrower commands as defense in depth.
 
 ## Browser architecture
 

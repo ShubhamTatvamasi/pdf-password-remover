@@ -75,7 +75,7 @@ tests/
 3. Emscripten `WORKERFS` mounts the input read-only, avoiding an extra input copy.
 4. QPDF `--is-encrypted` and `--requires-password` identify the protection state.
 5. For an encrypted file, QPDF checks access and runs `--decrypt` into an in-memory output.
-6. QPDF `--check` verifies the output; `--show-npages` reads the page count.
+6. QPDF `--is-encrypted` confirms encryption is gone; `--show-npages` verifies the page tree and reads the page count. Decryption uses `--decode-level=none` to preserve streams and avoid unnecessary decoder work.
 7. Only the resulting bytes return to the page. The worker is terminated and a temporary blob URL provides the download.
 
 JavaScript cannot guarantee secure erasure of strings or WebAssembly memory. Terminating each worker releases its entire realm for garbage collection and avoids retaining the password for later operations. An unlocked download is no longer encrypted, so store and share it carefully.

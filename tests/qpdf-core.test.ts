@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import { after, before, test } from 'node:test';
 import createModule, { type QpdfInstance } from '@soulehshaikh99/qpdf-wasm';
 import {
@@ -88,4 +89,36 @@ test('removes owner-only restrictions without an open password', () => {
 test('rejects malformed files instead of reporting them as unencrypted', () => {
   qpdf.FS.writeFile('/broken.pdf', new TextEncoder().encode('not a pdf'));
   assert.throws(() => inspectPdf(run, '/broken.pdf'), QpdfOperationError);
+});
+
+test('avoids vulnerable stream decoding and linearization checks on crafted PDFs', async () => {
+  const pngFixture = await readFile(new URL('./fixtures/security/png-row-overflow.pdf', import.meta.url));
+  qpdf.FS.writeFile('/png-overflow.pdf', pngFixture);
+  assert.deepEqual(inspectPdf(run, '/png-overflow.pdf'), { encrypted: false, needsPassword: false });
+
+  // Fixture setup also preserves streams so the vulnerable decoder is never
+  // invoked while constructing the encrypted test input.
+  const encrypted = run([
+    '/png-overflow.pdf', '--decode-level=none', '--encrypt', '--user-password=test',
+    '--owner-password=owner', '--bits=256', '--', '/png-locked.pdf',
+  ]);
+  assert.ok([0, 3].includes(encrypted.code), encrypted.stderr);
+
+  const commands: string[][] = [];
+  const recordingRun: QpdfRunner = (args) => {
+    commands.push(args);
+    return run(args);
+  };
+  const result = decryptPdf(recordingRun, '/png-locked.pdf', '/png-unlocked.pdf', 'test');
+  assert.equal(result.pageCount, 1);
+  const decryptCommand = commands.find((args) => args.includes('--decrypt'));
+  assert.ok(decryptCommand?.includes('--decode-level=none'));
+  const forbidden = ['--check', '--check-linearization', '--show-linearization'];
+  assert.ok(commands.every((args) => args.every((arg) => !forbidden.includes(arg))));
+
+  // This crafted linearization hint table caused memory exhaustion in QPDF's
+  // --check path. Inspection must complete without reading that optional data.
+  const linearizationFixture = await readFile(new URL('./fixtures/security/linearization-count-overflow.pdf', import.meta.url));
+  qpdf.FS.writeFile('/linearization-overflow.pdf', linearizationFixture);
+  assert.deepEqual(inspectPdf(run, '/linearization-overflow.pdf'), { encrypted: false, needsPassword: false });
 });
