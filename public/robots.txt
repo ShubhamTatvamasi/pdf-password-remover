@@ -1,0 +1,6 @@
+# Also add the Sitemap line to the origin-root user site's robots.txt.
+# Crawlers do not use robots files hosted at project subpaths.
+User-agent: *
+Allow: /
+
+Sitemap: https://shubhamtatvamasi.com/pdf-password-remover/sitemap-index.xml

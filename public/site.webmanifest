@@ -1,0 +1,16 @@
+{
+  "name": "PDF Password Remover",
+  "short_name": "PDF Unlock",
+  "description": "Remove known PDF passwords privately in your browser.",
+  "start_url": "/pdf-password-remover/",
+  "display": "standalone",
+  "background_color": "#f5f6f1",
+  "theme_color": "#173f35",
+  "icons": [
+    {
+      "src": "/pdf-password-remover/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

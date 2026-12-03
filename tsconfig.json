@@ -1,0 +1,9 @@
+{
+  "extends": "astro/tsconfigs/strict",
+  "include": [".astro/types.d.ts", "src/**/*", "tests/**/*", "playwright.config.ts"],
+  "exclude": ["dist", "node_modules"],
+  "compilerOptions": {
+    "allowImportingTsExtensions": true,
+    "types": ["vite/client", "node"]
+  }
+}

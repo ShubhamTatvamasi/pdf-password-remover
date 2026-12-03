@@ -1,0 +1,192 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import PdfPasswordRemover from '../components/PdfPasswordRemover.svelte';
+
+const base = import.meta.env.BASE_URL;
+const repository = 'https://github.com/shubhamtatvamasi/pdf-password-remover';
+---
+
+<BaseLayout
+  title="PDF Password Remover — Unlock PDFs Privately in Your Browser"
+  description="Remove a known password from your PDF for free. No uploads, no sign-up, no watermarks. Your file stays on your device and keeps its original quality."
+>
+  <header class="site-header">
+    <a class="brand" href={base} aria-label="PDF Password Remover home">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 32 32" fill="none">
+          <path d="M8 4.5h10l6 6V27H8z" fill="currentColor" opacity=".16" />
+          <path d="M8 4.5h10l6 6V27H8zM18 4.5v6h6" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" />
+          <rect x="11.5" y="16" width="9" height="7" rx="2" fill="currentColor" />
+          <path d="M14 16v-2a4 4 0 0 1 7.5-2" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+        </svg>
+      </span>
+      <span>PDF Password <strong>Remover</strong></span>
+    </a>
+
+    <nav class="main-nav" aria-label="Main navigation">
+      <a href="#how-it-works">How it works</a>
+      <a href="#privacy">Privacy</a>
+      <a href="#faq">FAQ</a>
+    </nav>
+
+    <a class="source-link" href={repository} target="_blank" rel="noopener noreferrer">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 .8a11.4 11.4 0 0 0-3.6 22.2c.6.1.8-.2.8-.5v-2.2c-3.3.7-4-1.4-4-1.4-.5-1.4-1.3-1.8-1.3-1.8-1.1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1.1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.8-1.6-2.7-.3-5.5-1.3-5.5-5.9 0-1.3.5-2.4 1.2-3.2-.1-.3-.5-1.5.1-3.2 0 0 1-.3 3.2 1.2a11 11 0 0 1 5.8 0C17 4.7 18 5 18 5c.6 1.7.2 2.9.1 3.2.8.8 1.2 1.9 1.2 3.2 0 4.6-2.8 5.6-5.5 5.9.4.4.8 1.1.8 2.2v3.3c0 .3.2.6.8.5A11.4 11.4 0 0 0 12 .8Z" /></svg>
+      <span>Source</span>
+    </a>
+  </header>
+
+  <main id="main-content">
+    <section class="hero page-width" aria-labelledby="hero-title">
+      <div class="hero-copy">
+        <div class="eyebrow"><span></span> FREE · PRIVATE · OPEN SOURCE</div>
+        <h1 id="hero-title">Remove the password.<br /><em>Keep the PDF.</em></h1>
+        <p class="hero-description">
+          Unlock your own password-protected PDF without sending it anywhere.
+          Everything happens right here, in your browser.
+        </p>
+        <ul class="hero-points" aria-label="Key benefits">
+          <li><span>✓</span> No uploads</li>
+          <li><span>✓</span> No sign-up</li>
+          <li><span>✓</span> No watermarks</li>
+        </ul>
+        <p class="hero-note">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="3" stroke="currentColor" stroke-width="1.7"/><path d="M8 10V7a4 4 0 0 1 8 0v3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+          Open-password PDFs need their current password. This is a remover, not a cracker.
+        </p>
+      </div>
+      <PdfPasswordRemover client:load />
+    </section>
+
+    <section class="trust-strip page-width" aria-label="Why use this tool">
+      <div class="trust-item">
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3 4.5 6v5.5c0 4.6 3.1 7.8 7.5 9.5 4.4-1.7 7.5-4.9 7.5-9.5V6L12 3Z" stroke="currentColor" stroke-width="1.6"/><path d="m8.5 12 2.2 2.2 4.8-5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <div><strong>Private by architecture</strong><span>Files never touch a server</span></div>
+      </div>
+      <div class="trust-item">
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m12 3 2.1 5.2L20 10l-5.9 1.8L12 17l-2.1-5.2L4 10l5.9-1.8L12 3Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="m18.5 16 .9 2.1 2.1.9-2.1.9-.9 2.1-.9-2.1-2.1-.9 2.1-.9.9-2.1Z" fill="currentColor"/></svg>
+        <div><strong>Original quality</strong><span>No page images or recompression</span></div>
+      </div>
+      <div class="trust-item">
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M8 9 4 12l4 3M16 9l4 3-4 3M14 5l-4 14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <div><strong>Proven open-source engine</strong><span>Powered by QPDF + WebAssembly</span></div>
+      </div>
+    </section>
+
+    <section class="section page-width" id="how-it-works" aria-labelledby="steps-title">
+      <div class="section-heading">
+        <div>
+          <span class="section-kicker">SIMPLE BY DESIGN</span>
+          <h2 id="steps-title">From locked to downloaded.<br />In three small steps.</h2>
+        </div>
+        <p>No accounts, email addresses, queues, or mysterious retention windows. Just your browser and your file.</p>
+      </div>
+
+      <div class="steps-grid">
+        <article class="step-card">
+          <div class="step-top"><span class="step-number">01</span><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5M5 15v4h14v-4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+          <h3>Choose your PDF</h3>
+          <p>Drop in a protected PDF or choose one from your device. It is read locally, never uploaded.</p>
+        </article>
+        <article class="step-card featured-step">
+          <div class="step-top"><span class="step-number">02</span><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="3" stroke="currentColor" stroke-width="1.6"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></div>
+          <h3>Enter the password</h3>
+          <p>Use the current user or owner password. Restriction-only PDFs can be unlocked without one.</p>
+        </article>
+        <article class="step-card">
+          <div class="step-top"><span class="step-number">03</span><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 4v12m0 0 4.5-4.5M12 16l-4.5-4.5M5 19h14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+          <h3>Download your copy</h3>
+          <p>Get a separate, password-free PDF. Your original file stays exactly where it was, unchanged.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="privacy-section page-width" id="privacy" aria-labelledby="privacy-title">
+      <div class="privacy-copy">
+        <span class="section-kicker light">PRIVACY, BUILT IN</span>
+        <h2 id="privacy-title">Your document has<br />nowhere to go.</h2>
+        <p>
+          Most online tools ask you to upload confidential files first. This one brings the PDF engine to you.
+          WebAssembly runs QPDF inside a browser worker, so decryption happens on your own device.
+        </p>
+        <ul>
+          <li><span>✓</span> No file or password transmission</li>
+          <li><span>✓</span> No analytics, cookies, or third-party scripts</li>
+          <li><span>✓</span> No server-side storage to delete later</li>
+        </ul>
+        <a href={`${repository}/blob/main/src/workers/pdf.worker.ts`} target="_blank" rel="noopener noreferrer">Inspect the processing code <span>↗</span></a>
+      </div>
+      <div class="privacy-visual" aria-label="Local processing diagram">
+        <div class="zero-stat"><strong>0</strong><span>bytes uploaded</span></div>
+        <div class="flow-card">
+          <div class="flow-item"><span class="flow-icon">PDF</span><div><strong>Protected file</strong><small>Your device</small></div></div>
+          <div class="flow-line"><span></span><small>stays local</small><span></span></div>
+          <div class="flow-item browser-flow"><span class="flow-icon">{ }</span><div><strong>Your browser</strong><small>QPDF · WebAssembly</small></div><span class="flow-badge">LOCAL</span></div>
+          <div class="flow-line"><span></span><small>no network</small><span></span></div>
+          <div class="flow-item"><span class="flow-icon unlocked">PDF</span><div><strong>Unlocked copy</strong><small>Downloaded to your device</small></div></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section page-width quality-section" aria-labelledby="quality-title">
+      <div class="quality-heading">
+        <span class="section-kicker">ONLY THE LOCK CHANGES</span>
+        <h2 id="quality-title">Your pages stay your pages.</h2>
+        <p>QPDF removes encryption at the document level. It does not turn pages into screenshots or rebuild them as images.</p>
+      </div>
+      <div class="quality-list">
+        <div><span>01</span><strong>Text & fonts</strong><small>Selectable and searchable</small></div>
+        <div><span>02</span><strong>Images & vectors</strong><small>No lossy re-rendering</small></div>
+        <div><span>03</span><strong>Links & bookmarks</strong><small>Navigation stays intact</small></div>
+        <div><span>04</span><strong>Forms & attachments</strong><small>Document objects preserved</small></div>
+      </div>
+      <p class="signature-note"><strong>A note on signed PDFs:</strong> rewriting any signed PDF can invalidate its cryptographic signature. Keep the original when signature validity matters.</p>
+    </section>
+
+    <section class="section faq-section page-width" id="faq" aria-labelledby="faq-title">
+      <div class="faq-heading">
+        <span class="section-kicker">GOOD TO KNOW</span>
+        <h2 id="faq-title">Questions,<br />answered plainly.</h2>
+        <p>Everything you should know before unlocking a document.</p>
+      </div>
+      <div class="faq-list">
+        <details open>
+          <summary>Does my PDF get uploaded anywhere?</summary>
+          <p>No. The file you choose is mounted in a Web Worker’s in-memory filesystem and decrypted on your device. There is no upload endpoint in this application. The only related network request downloads the QPDF engine from this same site; your PDF and password are never sent anywhere.</p>
+        </details>
+        <details>
+          <summary>Can this recover a forgotten PDF password?</summary>
+          <p>No. It does not guess, brute-force, or recover passwords. If a PDF requires a password to open, you must know its current user or owner password. Only unlock documents you own or have permission to modify.</p>
+        </details>
+        <details>
+          <summary>Why can some PDFs be unlocked without a password?</summary>
+          <p>Some PDFs have an empty user password but an owner password that restricts printing, copying, or editing. They open normally, so the encryption key is already available. This tool can remove those restrictions without asking for a password.</p>
+        </details>
+        <details>
+          <summary>Will unlocking reduce quality or change the pages?</summary>
+          <p>No pages are rasterized, and images are not recompressed for this operation. QPDF rewrites the PDF’s structure without encryption, preserving text, fonts, forms, links, bookmarks, and attachments. The output file size may differ because the internal structure changes.</p>
+        </details>
+        <details>
+          <summary>What files are not supported?</summary>
+          <p>Files with server-managed DRM or non-standard encryption handlers may not work. Severely damaged PDFs can also fail validation. The app reports an error instead of giving you a partial or misleading output file.</p>
+        </details>
+        <details>
+          <summary>Is it free? Are there watermarks or file limits?</summary>
+          <p>Yes, it is free and open source, with no watermark, account, or daily quota. There is no artificial file-size limit; very large files are limited by your browser’s available memory and WebAssembly’s technical limits.</p>
+        </details>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer page-width">
+    <a class="brand footer-brand" href={base}>
+      <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none"><path d="M8 4.5h10l6 6V27H8z" stroke="currentColor" stroke-width="1.7"/><rect x="11.5" y="16" width="9" height="7" rx="2" fill="currentColor"/><path d="M14 16v-2a4 4 0 0 1 7.5-2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span>
+      <span>PDF Password <strong>Remover</strong></span>
+    </a>
+    <p>Built with care by <a href="https://shubhamtatvamasi.com/">Shubham Tatvamasi</a>.<br /><span>Use only on PDFs you own or are authorized to modify.</span></p>
+    <div class="footer-links">
+      <a href={`${base}licenses/`}>Licenses</a>
+      <a href={repository} target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+      <a href="https://qpdf.readthedocs.io/" target="_blank" rel="noopener noreferrer">QPDF docs ↗</a>
+    </div>
+  </footer>
+</BaseLayout>
